@@ -139,12 +139,79 @@ const deleteVehicle = async (req, res) => {
   }
 };
 
+// @desc    Purchase a vehicle (decrement quantity by 1)
+// @route   POST /api/vehicles/:id/purchase
+// @access  Private
+const purchaseVehicle = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Invalid vehicle ID format' });
+    }
+
+    const vehicle = await Vehicle.findById(req.params.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    if (vehicle.quantity <= 0) {
+      return res.status(400).json({ message: 'Vehicle is out of stock' });
+    }
+
+    vehicle.quantity -= 1;
+    const updatedVehicle = await vehicle.save();
+
+    return res.json({
+      message: 'Vehicle purchased successfully',
+      vehicle: updatedVehicle
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error during vehicle purchase' });
+  }
+};
+
+// @desc    Restock a vehicle (increment quantity)
+// @route   POST /api/vehicles/:id/restock
+// @access  Private/Admin
+const restockVehicle = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(404).json({ message: 'Invalid vehicle ID format' });
+    }
+
+    const { amount } = req.body;
+    const increment = Number(amount);
+
+    if (isNaN(increment) || increment <= 0) {
+      return res.status(400).json({ message: 'Please provide a valid restock amount greater than 0' });
+    }
+
+    const vehicle = await Vehicle.findById(req.params.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    vehicle.quantity += increment;
+    const updatedVehicle = await vehicle.save();
+
+    return res.json({
+      message: 'Vehicle restocked successfully',
+      vehicle: updatedVehicle
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error during vehicle restocking' });
+  }
+};
+
 module.exports = {
   createVehicle,
   getVehicles,
   searchVehicles,
   updateVehicle,
   deleteVehicle,
+  purchaseVehicle,
+  restockVehicle,
   buildVehicleQuery,
   DEFAULT_VEHICLE_IMAGE
 };
