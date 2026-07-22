@@ -2,6 +2,38 @@ const Vehicle = require('../models/Vehicle');
 
 const DEFAULT_VEHICLE_IMAGE = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=1000';
 
+// Escape regex special characters
+const escapeRegex = (text) => {
+  return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+};
+
+// Build Mongoose search filter from query parameters
+const buildVehicleQuery = (queryParams) => {
+  const { make, model, category, minPrice, maxPrice } = queryParams;
+  const query = {};
+
+  if (make && make.trim()) {
+    query.make = { $regex: escapeRegex(make.trim()), $options: 'i' };
+  }
+  if (model && model.trim()) {
+    query.model = { $regex: escapeRegex(model.trim()), $options: 'i' };
+  }
+  if (category && category.trim()) {
+    query.category = { $regex: escapeRegex(category.trim()), $options: 'i' };
+  }
+  if (minPrice !== undefined && minPrice !== '' || maxPrice !== undefined && maxPrice !== '') {
+    query.price = {};
+    if (minPrice !== undefined && minPrice !== '') {
+      query.price.$gte = Number(minPrice);
+    }
+    if (maxPrice !== undefined && maxPrice !== '') {
+      query.price.$lte = Number(maxPrice);
+    }
+  }
+
+  return query;
+};
+
 // @desc    Create a new vehicle
 // @route   POST /api/vehicles
 // @access  Private/Admin
@@ -49,28 +81,7 @@ const getVehicles = async (req, res) => {
 // @access  Private
 const searchVehicles = async (req, res) => {
   try {
-    const { make, model, category, minPrice, maxPrice } = req.query;
-    const query = {};
-
-    if (make) {
-      query.make = { $regex: make.trim(), $options: 'i' };
-    }
-    if (model) {
-      query.model = { $regex: model.trim(), $options: 'i' };
-    }
-    if (category) {
-      query.category = { $regex: category.trim(), $options: 'i' };
-    }
-    if (minPrice !== undefined || maxPrice !== undefined) {
-      query.price = {};
-      if (minPrice !== undefined && minPrice !== '') {
-        query.price.$gte = Number(minPrice);
-      }
-      if (maxPrice !== undefined && maxPrice !== '') {
-        query.price.$lte = Number(maxPrice);
-      }
-    }
-
+    const query = buildVehicleQuery(req.query);
     const vehicles = await Vehicle.find(query).sort({ createdAt: -1 });
     return res.json({ vehicles, count: vehicles.length });
   } catch (error) {
@@ -82,5 +93,6 @@ module.exports = {
   createVehicle,
   getVehicles,
   searchVehicles,
+  buildVehicleQuery,
   DEFAULT_VEHICLE_IMAGE
 };
