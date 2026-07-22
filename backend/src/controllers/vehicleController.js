@@ -2,12 +2,10 @@ const Vehicle = require('../models/Vehicle');
 
 const DEFAULT_VEHICLE_IMAGE = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=1000';
 
-// Escape regex special characters
 const escapeRegex = (text) => {
   return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
 };
 
-// Build Mongoose search filter from query parameters
 const buildVehicleQuery = (queryParams) => {
   const { make, model, category, minPrice, maxPrice } = queryParams;
   const query = {};
@@ -21,7 +19,7 @@ const buildVehicleQuery = (queryParams) => {
   if (category && category.trim()) {
     query.category = { $regex: escapeRegex(category.trim()), $options: 'i' };
   }
-  if (minPrice !== undefined && minPrice !== '' || maxPrice !== undefined && maxPrice !== '') {
+  if ((minPrice !== undefined && minPrice !== '') || (maxPrice !== undefined && maxPrice !== '')) {
     query.price = {};
     if (minPrice !== undefined && minPrice !== '') {
       query.price.$gte = Number(minPrice);
@@ -76,7 +74,7 @@ const getVehicles = async (req, res) => {
   }
 };
 
-// @desc    Search and filter vehicles by make, model, category, price range
+// @desc    Search and filter vehicles
 // @route   GET /api/vehicles/search
 // @access  Private
 const searchVehicles = async (req, res) => {
@@ -89,10 +87,55 @@ const searchVehicles = async (req, res) => {
   }
 };
 
+// @desc    Update vehicle details
+// @route   PUT /api/vehicles/:id
+// @access  Private/Admin
+const updateVehicle = async (req, res) => {
+  try {
+    const vehicle = await Vehicle.findById(req.params.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    const fieldsToUpdate = ['make', 'model', 'year', 'category', 'price', 'quantity', 'description', 'imageUrl'];
+    fieldsToUpdate.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        vehicle[field] = req.body[field];
+      }
+    });
+
+    const updatedVehicle = await vehicle.save();
+    return res.json({ vehicle: updatedVehicle });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error updating vehicle' });
+  }
+};
+
+// @desc    Delete vehicle
+// @route   DELETE /api/vehicles/:id
+// @access  Private/Admin
+const deleteVehicle = async (req, res) => {
+  try {
+    const vehicle = await Vehicle.findById(req.params.id);
+
+    if (!vehicle) {
+      return res.status(404).json({ message: 'Vehicle not found' });
+    }
+
+    await vehicle.deleteOne();
+    return res.json({ message: 'Vehicle deleted successfully', id: req.params.id });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error deleting vehicle' });
+  }
+};
+
 module.exports = {
   createVehicle,
   getVehicles,
   searchVehicles,
+  updateVehicle,
+  deleteVehicle,
   buildVehicleQuery,
   DEFAULT_VEHICLE_IMAGE
 };
