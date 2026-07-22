@@ -181,3 +181,71 @@ describe('Vehicle Search & Filtering Endpoint (GET /api/vehicles/search)', () =>
   });
 });
 
+describe('Vehicle Update & Delete Endpoints (PUT & DELETE /api/vehicles/:id)', () => {
+  let createdVehicleId;
+
+  beforeEach(async () => {
+    const res = await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        make: 'Audi',
+        model: 'RS6 Avant',
+        year: 2024,
+        category: 'Wagon',
+        price: 125000,
+        quantity: 4
+      });
+    createdVehicleId = res.body.vehicle._id;
+  });
+
+  it('should allow admin user to update vehicle details', async () => {
+    const res = await request(app)
+      .put(`/api/vehicles/${createdVehicleId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        price: 130000,
+        quantity: 6
+      });
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.vehicle.price).toBe(130000);
+    expect(res.body.vehicle.quantity).toBe(6);
+  });
+
+  it('should reject non-admin from updating vehicle (403 Forbidden)', async () => {
+    const res = await request(app)
+      .put(`/api/vehicles/${createdVehicleId}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        price: 100000
+      });
+
+    expect(res.statusCode).toEqual(403);
+  });
+
+  it('should allow admin user to delete a vehicle', async () => {
+    const res = await request(app)
+      .delete(`/api/vehicles/${createdVehicleId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.message).toMatch(/deleted/i);
+
+    // Verify deleted
+    const fetchRes = await request(app)
+      .get('/api/vehicles')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(fetchRes.body.vehicles.length).toBe(0);
+  });
+
+  it('should reject non-admin from deleting vehicle (403 Forbidden)', async () => {
+    const res = await request(app)
+      .delete(`/api/vehicles/${createdVehicleId}`)
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.statusCode).toEqual(403);
+  });
+});
+
+
