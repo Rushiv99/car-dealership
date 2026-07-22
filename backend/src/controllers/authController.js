@@ -7,7 +7,6 @@ const generateToken = (id) => {
   });
 };
 
-// Format user payload helper (omitting sensitive fields)
 const sanitizeUserResponse = (user) => ({
   _id: user._id,
   name: user.name,
@@ -52,8 +51,48 @@ const registerUser = async (req, res) => {
   }
 };
 
+// @desc    Authenticate user & get token
+// @route   POST /api/auth/login
+// @access  Public
+const loginUser = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Please provide email and password' });
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
+
+    if (user && (await user.matchPassword(password))) {
+      return res.json({
+        token: generateToken(user._id),
+        user: sanitizeUserResponse(user)
+      });
+    } else {
+      return res.status(401).json({ message: 'Invalid credentials: Invalid email or password' });
+    }
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error during login' });
+  }
+};
+
+// @desc    Get current user profile
+// @route   GET /api/auth/me
+// @access  Private
+const getMe = async (req, res) => {
+  try {
+    return res.json({ user: req.user });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error' });
+  }
+};
+
 module.exports = {
   registerUser,
+  loginUser,
+  getMe,
   generateToken,
   sanitizeUserResponse
 };
