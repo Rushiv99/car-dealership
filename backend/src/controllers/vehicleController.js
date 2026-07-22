@@ -44,8 +44,43 @@ const getVehicles = async (req, res) => {
   }
 };
 
+// @desc    Search and filter vehicles by make, model, category, price range
+// @route   GET /api/vehicles/search
+// @access  Private
+const searchVehicles = async (req, res) => {
+  try {
+    const { make, model, category, minPrice, maxPrice } = req.query;
+    const query = {};
+
+    if (make) {
+      query.make = { $regex: make.trim(), $options: 'i' };
+    }
+    if (model) {
+      query.model = { $regex: model.trim(), $options: 'i' };
+    }
+    if (category) {
+      query.category = { $regex: category.trim(), $options: 'i' };
+    }
+    if (minPrice !== undefined || maxPrice !== undefined) {
+      query.price = {};
+      if (minPrice !== undefined && minPrice !== '') {
+        query.price.$gte = Number(minPrice);
+      }
+      if (maxPrice !== undefined && maxPrice !== '') {
+        query.price.$lte = Number(maxPrice);
+      }
+    }
+
+    const vehicles = await Vehicle.find(query).sort({ createdAt: -1 });
+    return res.json({ vehicles, count: vehicles.length });
+  } catch (error) {
+    return res.status(500).json({ message: error.message || 'Server error searching vehicles' });
+  }
+};
+
 module.exports = {
   createVehicle,
   getVehicles,
+  searchVehicles,
   DEFAULT_VEHICLE_IMAGE
 };
