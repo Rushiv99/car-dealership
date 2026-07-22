@@ -139,7 +139,7 @@ const deleteVehicle = async (req, res) => {
   }
 };
 
-// @desc    Purchase a vehicle (decrement quantity by 1)
+// @desc    Purchase a vehicle (atomic decrement quantity by 1)
 // @route   POST /api/vehicles/:id/purchase
 // @access  Private
 const purchaseVehicle = async (req, res) => {
@@ -148,29 +148,31 @@ const purchaseVehicle = async (req, res) => {
       return res.status(404).json({ message: 'Invalid vehicle ID format' });
     }
 
-    const vehicle = await Vehicle.findById(req.params.id);
+    // Atomic update condition ensuring quantity > 0
+    const vehicle = await Vehicle.findOneAndUpdate(
+      { _id: req.params.id, quantity: { $gt: 0 } },
+      { $inc: { quantity: -1 } },
+      { new: true }
+    );
 
     if (!vehicle) {
-      return res.status(404).json({ message: 'Vehicle not found' });
-    }
-
-    if (vehicle.quantity <= 0) {
+      const exists = await Vehicle.findById(req.params.id);
+      if (!exists) {
+        return res.status(404).json({ message: 'Vehicle not found' });
+      }
       return res.status(400).json({ message: 'Vehicle is out of stock' });
     }
 
-    vehicle.quantity -= 1;
-    const updatedVehicle = await vehicle.save();
-
     return res.json({
       message: 'Vehicle purchased successfully',
-      vehicle: updatedVehicle
+      vehicle
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Server error during vehicle purchase' });
   }
 };
 
-// @desc    Restock a vehicle (increment quantity)
+// @desc    Restock a vehicle (atomic increment quantity)
 // @route   POST /api/vehicles/:id/restock
 // @access  Private/Admin
 const restockVehicle = async (req, res) => {
@@ -186,18 +188,19 @@ const restockVehicle = async (req, res) => {
       return res.status(400).json({ message: 'Please provide a valid restock amount greater than 0' });
     }
 
-    const vehicle = await Vehicle.findById(req.params.id);
+    const vehicle = await Vehicle.findByIdAndUpdate(
+      req.params.id,
+      { $inc: { quantity: increment } },
+      { new: true }
+    );
 
     if (!vehicle) {
       return res.status(404).json({ message: 'Vehicle not found' });
     }
 
-    vehicle.quantity += increment;
-    const updatedVehicle = await vehicle.save();
-
     return res.json({
       message: 'Vehicle restocked successfully',
-      vehicle: updatedVehicle
+      vehicle
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Server error during vehicle restocking' });
