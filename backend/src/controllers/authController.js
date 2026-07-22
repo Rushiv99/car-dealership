@@ -7,6 +7,15 @@ const generateToken = (id) => {
   });
 };
 
+// Format user payload helper (omitting sensitive fields)
+const sanitizeUserResponse = (user) => ({
+  _id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  createdAt: user.createdAt
+});
+
 // @desc    Register new user
 // @route   POST /api/auth/register
 // @access  Public
@@ -18,28 +27,25 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: 'Please provide all required fields: name, email, password' });
     }
 
-    const userExists = await User.findOne({ email });
+    const normalizedEmail = email.toLowerCase().trim();
+    const userExists = await User.findOne({ email: normalizedEmail });
+    
     if (userExists) {
       return res.status(400).json({ message: 'User email is already registered' });
     }
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password,
-      role: role || 'user'
+      role: role === 'admin' ? 'admin' : 'user'
     });
 
     const token = generateToken(user._id);
 
     return res.status(201).json({
       token,
-      user: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      user: sanitizeUserResponse(user)
     });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Server error during registration' });
@@ -48,5 +54,6 @@ const registerUser = async (req, res) => {
 
 module.exports = {
   registerUser,
-  generateToken
+  generateToken,
+  sanitizeUserResponse
 };
