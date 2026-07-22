@@ -1,5 +1,7 @@
 const Vehicle = require('../models/Vehicle');
 
+const DEFAULT_VEHICLE_IMAGE = 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&q=80&w=1000';
+
 // @desc    Create a new vehicle
 // @route   POST /api/vehicles
 // @access  Private/Admin
@@ -8,18 +10,20 @@ const createVehicle = async (req, res) => {
     const { make, model, year, category, price, quantity, description, imageUrl } = req.body;
 
     if (!make || !model || !year || !category || price === undefined || quantity === undefined) {
-      return res.status(400).json({ message: 'Please provide all required vehicle details: make, model, year, category, price, quantity' });
+      return res.status(400).json({ 
+        message: 'Please provide all required vehicle details: make, model, year, category, price, quantity' 
+      });
     }
 
     const vehicle = await Vehicle.create({
-      make,
-      model,
-      year,
-      category,
-      price,
-      quantity,
-      description: description || '',
-      imageUrl: imageUrl || 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d'
+      make: make.trim(),
+      model: model.trim(),
+      year: Number(year),
+      category: category.trim(),
+      price: Number(price),
+      quantity: Number(quantity),
+      description: description ? description.trim() : '',
+      imageUrl: imageUrl && imageUrl.trim() ? imageUrl.trim() : DEFAULT_VEHICLE_IMAGE
     });
 
     return res.status(201).json({ vehicle });
@@ -34,7 +38,7 @@ const createVehicle = async (req, res) => {
 const getVehicles = async (req, res) => {
   try {
     const vehicles = await Vehicle.find({}).sort({ createdAt: -1 });
-    return res.json({ vehicles });
+    return res.json({ vehicles, count: vehicles.length });
   } catch (error) {
     return res.status(500).json({ message: error.message || 'Server error fetching vehicles' });
   }
@@ -42,5 +46,6 @@ const getVehicles = async (req, res) => {
 
 module.exports = {
   createVehicle,
-  getVehicles
+  getVehicles,
+  DEFAULT_VEHICLE_IMAGE
 };
