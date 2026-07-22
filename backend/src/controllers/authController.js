@@ -27,7 +27,11 @@ const registerUser = async (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    const userExists = await User.findOne({ email: normalizedEmail });
+    
+    // Case-insensitive duplicate check
+    const userExists = await User.findOne({ 
+      email: { $regex: `^${normalizedEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, $options: 'i' } 
+    });
     
     if (userExists) {
       return res.status(400).json({ message: 'User email is already registered' });
@@ -47,6 +51,9 @@ const registerUser = async (req, res) => {
       user: sanitizeUserResponse(user)
     });
   } catch (error) {
+    if (error.code === 11000 || (error.message && error.message.includes('E11000'))) {
+      return res.status(400).json({ message: 'User email is already registered' });
+    }
     return res.status(500).json({ message: error.message || 'Server error during registration' });
   }
 };

@@ -76,7 +76,29 @@ describe('User Registration Endpoint (POST /api/auth/register)', () => {
     expect(res.statusCode).toEqual(400);
     expect(res.body.message).toMatch(/already registered|already exists/i);
   });
+
+  it('should return 400 bad request for case-insensitive duplicate email registration', async () => {
+    await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'John Doe',
+        email: 'john@example.com',
+        password: 'password123'
+      });
+
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'John Upper',
+        email: 'JOHN@EXAMPLE.COM',
+        password: 'password456'
+      });
+
+    expect(res.statusCode).toEqual(400);
+    expect(res.body.message).toMatch(/already registered|already exists/i);
+  });
 });
+
 
 describe('User Login Endpoint (POST /api/auth/login)', () => {
   beforeEach(async () => {
