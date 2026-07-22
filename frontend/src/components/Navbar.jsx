@@ -1,14 +1,17 @@
 import React from 'react';
-import { Car, ShieldCheck, LogIn, LogOut, PlusCircle, User, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Car, ShieldCheck, LogIn, LogOut, PlusCircle } from 'lucide-react';
 
-const Navbar = ({ user, onOpenAuth, onLogout, onOpenAddModal }) => {
+const Navbar = ({ user, onLogout, onOpenAddModal }) => {
+  const navigate = useNavigate();
+
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         
-        {/* Brand Logo */}
-        <div className="flex items-center gap-3">
-          <div className="h-11 w-11 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-blue-500/20">
+        {/* Brand Logo Link to / */}
+        <Link to="/" className="flex items-center gap-3 group">
+          <div className="h-11 w-11 rounded-xl bg-gradient-to-tr from-blue-600 via-indigo-500 to-amber-400 p-0.5 shadow-lg shadow-blue-500/20 group-hover:scale-105 transition-transform">
             <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center">
               <Car className="w-6 h-6 text-blue-400" />
             </div>
@@ -20,7 +23,7 @@ const Navbar = ({ user, onOpenAuth, onLogout, onOpenAddModal }) => {
             </div>
             <p className="text-[10px] text-slate-400 tracking-wider uppercase">Luxury Inventory System</p>
           </div>
-        </div>
+        </Link>
 
         {/* User / Actions */}
         <div className="flex items-center gap-3">
@@ -66,13 +69,21 @@ const Navbar = ({ user, onOpenAuth, onLogout, onOpenAddModal }) => {
               </button>
             </>
           ) : (
-            <button
-              onClick={onOpenAuth}
-              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-xl shadow-blue-500/20 transition-all transform hover:-translate-y-0.5"
-            >
-              <LogIn className="w-4 h-4" />
-              <span>Sign In / Register</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate('/login')}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold text-sm shadow-xl shadow-blue-500/20 transition-all transform hover:-translate-y-0.5"
+              >
+                <LogIn className="w-4 h-4" />
+                <span>Sign In</span>
+              </button>
+              <button
+                onClick={() => navigate('/register')}
+                className="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm border border-slate-700 transition-all"
+              >
+                <span>Register</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

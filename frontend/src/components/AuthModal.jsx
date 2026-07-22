@@ -1,9 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { X, Lock, Mail, User, Shield, LogIn, UserPlus } from 'lucide-react';
 import api from '../api';
 
 const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
-  const [isLoginTab, setIsLoginTab] = useState(true);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isRegisterPath = location.pathname === '/register';
+  const [isLoginTab, setIsLoginTab] = useState(!isRegisterPath);
+  
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -13,7 +19,22 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    setIsLoginTab(location.pathname !== '/register');
+  }, [location.pathname]);
+
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    onClose();
+    navigate('/');
+  };
+
+  const handleTabSwitch = (isLogin) => {
+    setIsLoginTab(isLogin);
+    setError('');
+    navigate(isLogin ? '/login' : '/register');
+  };
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -35,7 +56,7 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
       localStorage.setItem('token', res.data.token);
       localStorage.setItem('user', JSON.stringify(res.data.user));
       onAuthSuccess(res.data.user);
-      onClose();
+      handleClose();
     } catch (err) {
       setError(err.response?.data?.message || 'Authentication failed. Please check details.');
     } finally {
@@ -49,7 +70,7 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
         
         {/* Close Button */}
         <button
-          onClick={onClose}
+          onClick={handleClose}
           className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
         >
           <X className="w-5 h-5" />
@@ -59,7 +80,7 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
         <div className="flex border-b border-slate-800 mb-6">
           <button
             type="button"
-            onClick={() => { setIsLoginTab(true); setError(''); }}
+            onClick={() => handleTabSwitch(true)}
             className={`flex-1 py-3 text-center text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-2 ${
               isLoginTab
                 ? 'border-blue-500 text-blue-400'
@@ -71,7 +92,7 @@ const AuthModal = ({ isOpen, onClose, onAuthSuccess }) => {
           </button>
           <button
             type="button"
-            onClick={() => { setIsLoginTab(false); setError(''); }}
+            onClick={() => handleTabSwitch(false)}
             className={`flex-1 py-3 text-center text-sm font-semibold border-b-2 transition-all flex items-center justify-center gap-2 ${
               !isLoginTab
                 ? 'border-blue-500 text-blue-400'

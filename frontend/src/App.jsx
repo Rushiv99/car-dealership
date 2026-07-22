@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Filter, RefreshCw, Car, Sparkles, AlertCircle } from 'lucide-react';
+import { useLocation, useNavigate, Routes, Route } from 'react-router-dom';
+import { Search, RefreshCw, Sparkles, AlertCircle } from 'lucide-react';
 import api from './api';
 import Navbar from './components/Navbar';
 import VehicleCard from './components/VehicleCard';
@@ -9,6 +10,9 @@ import RestockModal from './components/RestockModal';
 import Toast from './components/Toast';
 
 function App() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   const [vehicles, setVehicles] = useState([]);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +24,7 @@ function App() {
   const [maxPrice, setMaxPrice] = useState('');
 
   // Modal states
-  const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const isAuthPath = location.pathname === '/login' || location.pathname === '/register';
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
   const [selectedVehicleForEdit, setSelectedVehicleForEdit] = useState(null);
   const [isRestockOpen, setIsRestockOpen] = useState(false);
@@ -94,7 +98,7 @@ function App() {
   // Purchase vehicle action
   const handlePurchase = async (vehicle) => {
     if (!user) {
-      setIsAuthOpen(true);
+      navigate('/login');
       showToast('Please sign in to purchase vehicles', 'error');
       return;
     }
@@ -128,6 +132,7 @@ function App() {
     localStorage.removeItem('user');
     setUser(null);
     showToast('Logged out successfully', 'success');
+    navigate('/');
   };
 
   const categories = ['All', 'Sports', 'Sedan', 'SUV', 'Electric', 'Wagon', 'Hypercar'];
@@ -147,7 +152,6 @@ function App() {
       {/* Navbar */}
       <Navbar 
         user={user} 
-        onOpenAuth={() => setIsAuthOpen(true)}
         onLogout={handleLogout}
         onOpenAddModal={() => {
           setSelectedVehicleForEdit(null);
@@ -317,14 +321,14 @@ function App() {
       {/* Footer */}
       <footer className="border-t border-slate-800/80 bg-slate-950 py-8 text-center text-xs text-slate-500">
         <div className="max-w-7xl mx-auto px-4">
-          <p>© 2026 Apex Motors Car Dealership System. Built with Node.js, Express, MongoDB & React.</p>
+          <p>© 2026 Apex Motors Car Dealership System. Built with Node.js, Express, MongoDB & React Router.</p>
         </div>
       </footer>
 
-      {/* Modals */}
+      {/* Auth Modal bound to /login & /register routes */}
       <AuthModal 
-        isOpen={isAuthOpen}
-        onClose={() => setIsAuthOpen(false)}
+        isOpen={isAuthPath}
+        onClose={() => navigate('/')}
         onAuthSuccess={(userData) => {
           setUser(userData);
           showToast(`Welcome back, ${userData.name}!`, 'success');
