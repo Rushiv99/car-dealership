@@ -109,3 +109,75 @@ describe('Vehicle Creation & Listing Endpoints (POST & GET /api/vehicles)', () =
     expect(res.body.vehicles[0].model).toBe('911 GT3 RS');
   });
 });
+
+describe('Vehicle Search & Filtering Endpoint (GET /api/vehicles/search)', () => {
+  beforeEach(async () => {
+    // Seed test vehicles
+    await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        make: 'Tesla',
+        model: 'Model S Plaid',
+        year: 2024,
+        category: 'Electric',
+        price: 89990,
+        quantity: 5
+      });
+
+    await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        make: 'BMW',
+        model: 'M5 Competition',
+        year: 2023,
+        category: 'Sedan',
+        price: 110900,
+        quantity: 2
+      });
+
+    await request(app)
+      .post('/api/vehicles')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        make: 'Porsche',
+        model: 'Cayenne Turbo',
+        year: 2024,
+        category: 'SUV',
+        price: 147000,
+        quantity: 1
+      });
+  });
+
+  it('should search vehicles by make case-insensitively', async () => {
+    const res = await request(app)
+      .get('/api/vehicles/search?make=tesla')
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.vehicles.length).toBe(1);
+    expect(res.body.vehicles[0].model).toBe('Model S Plaid');
+  });
+
+  it('should filter vehicles by category', async () => {
+    const res = await request(app)
+      .get('/api/vehicles/search?category=SUV')
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.vehicles.length).toBe(1);
+    expect(res.body.vehicles[0].make).toBe('Porsche');
+  });
+
+  it('should filter vehicles by price range (minPrice and maxPrice)', async () => {
+    const res = await request(app)
+      .get('/api/vehicles/search?minPrice=90000&maxPrice=120000')
+      .set('Authorization', `Bearer ${userToken}`);
+
+    expect(res.statusCode).toEqual(200);
+    expect(res.body.vehicles.length).toBe(1);
+    expect(res.body.vehicles[0].model).toBe('M5 Competition');
+  });
+});
+
